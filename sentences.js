@@ -78,5 +78,30 @@ const SENTENCES = {
     ["Supplementary", "我晚上十一点睡觉。", "I go to sleep at eleven at night.", ["I go to bed at eleven in the evening.", "I sleep at eleven at night.", "I go to sleep at 11 pm."]],
     ["Supplementary", "我喜欢运动，特别喜欢打球。", "I like sports, especially playing ball.", ["I like exercising, I especially like playing ball.", "I like sports and I especially like to play ball."]],
     ["Supplementary", "历史课很有意思，经济课很容易。", "History class is very interesting, economics class is very easy.", ["History class is interesting and economics class is easy."]]
+  ],
+  L5: [
+    ["Text 1", "今天是星期日，也是我的生日。", "Today is Sunday, and it's also my birthday.", ["Today is Sunday and it is also my birthday.", "It's Sunday today, and it's my birthday too."]],
+    ["Text 1", "明天晚上有一个生日聚会，你来吗？", "There's a birthday party tomorrow evening, are you coming?", ["There is a birthday party tomorrow night, will you come?", "Tomorrow evening there's a birthday party, are you coming?"], ["明天晚上有生日聚会你来吗"]],
+    ["Text 1", "大家一起唱歌，跳舞。", "Everyone sings and dances together.", ["Everybody sings and dances together.", "Everyone sings songs and dances together."], ["大家一起唱歌跳舞"]],
+    ["Text 1", "我的生日是十月二十五号。", "My birthday is October 25th.", ["My birthday is on October 25th.", "My birthday is the 25th of October.", "My birthday is October twenty-fifth."], ["我的生日是10月25号"]],
+    ["Text 1", "真不好意思，我明天有事儿。", "I'm really sorry, I have something on tomorrow.", ["I'm so sorry, I have something to do tomorrow.", "Really sorry, I'm busy tomorrow.", "I'm really sorry, I have things to do tomorrow."], ["真不好意思我明天有事"]],
+    ["Text 1", "我送你一盒巧克力。", "I'll give you a box of chocolates.", ["I give you a box of chocolates.", "I'm giving you a box of chocolate."]],
+    ["Text 1", "你今年多大？我今年二十岁。", "How old are you this year? I'm twenty this year.", ["How old are you? I'm twenty.", "How old are you this year? I am twenty years old this year."], ["你今年多大我今年20岁"]],
+    ["Text 1", "他二零零零年出生，属龙。", "He was born in 2000, he's a dragon.", ["He was born in 2000 and was born in the year of the dragon.", "He was born in 2000, his zodiac sign is the dragon."], ["他2000年出生属龙"]],
+    ["Text 1", "可惜林强不在北京。", "It's a pity Lin Qiang isn't in Beijing.", ["What a pity Lin Qiang is not in Beijing.", "Too bad Lin Qiang isn't in Beijing."]],
+    ["Text 1", "他的中文名字叫林强。", "His Chinese name is Lin Qiang.", ["His Chinese name is called Lin Qiang."]],
+    ["Text 2", "欢迎大家来我家！", "Welcome, everyone, to my home!", ["Welcome everyone to my house!", "Everyone, welcome to my home!"]],
+    ["Text 2", "祝你生日快乐！", "Wishing you a happy birthday!", ["Happy birthday!", "Happy birthday to you!", "I wish you a happy birthday!"]],
+    ["Text 2", "谢谢你的礼物！不客气。", "Thank you for your gift! You're welcome.", ["Thanks for your present! You're welcome.", "Thank you for the gift! You are welcome."]],
+    ["Text 2", "我介绍一下，这是我的朋友林娜。", "Let me introduce: this is my friend Lin Na.", ["Let me introduce you, this is my friend Lin Na.", "Let me introduce, this is my friend Lin Na."], ["我介绍一下这是我朋友林娜"]],
+    ["Text 2", "她常常教我写汉字。", "She often teaches me to write Chinese characters.", ["She often teaches me how to write Chinese characters.", "She often teaches me to write characters."]],
+    ["Text 2", "昨天是我妈妈的生日。", "Yesterday was my mom's birthday.", ["Yesterday was my mother's birthday."]],
+    ["Text 2", "中国人生日吃寿面。", "Chinese people eat longevity noodles on their birthday.", ["Chinese people eat longevity noodles on birthdays.", "On their birthdays Chinese people eat longevity noodles."]],
+    ["Text 2", "咱们一会儿去看电影吧。", "Let's go see a movie in a little while.", ["Let's go watch a movie in a bit.", "In a little while let's go see a film."], ["一会儿咱们去看电影吧"]],
+    ["Text 2", "来，大家干杯！", "Come on, everyone, cheers!", ["Come, everyone, cheers!", "Come on everyone, bottoms up!", "Everyone, cheers!"], ["大家干杯"]],
+    ["Supplementary", "前天是星期五，后天是星期一。", "The day before yesterday was Friday, the day after tomorrow is Monday.", ["The day before yesterday was Friday and the day after tomorrow is Monday."]],
+    ["Supplementary", "下个月我们去听音乐会。", "Next month we're going to a concert.", ["Next month we are going to a concert.", "We'll go to a concert next month.", "Next month we go to a concert."], ["我们下个月去听音乐会"]],
+    ["Supplementary", "我属牛，我妹妹属马。", "I was born in the year of the ox, my younger sister in the year of the horse.", ["I'm an ox and my younger sister is a horse.", "My zodiac sign is the ox, my little sister's is the horse."]],
+    ["Supplementary", "下星期一是我哥哥的生日。", "Next Monday is my older brother's birthday.", ["Next Monday is my elder brother's birthday.", "Next Monday is my big brother's birthday."]]
   ]
 };
