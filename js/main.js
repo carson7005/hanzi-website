@@ -19,6 +19,7 @@ function syncPracticeUI(){
   o[0].text = t ? "All sentences" : "All words";
   o[1].text = t ? "Sentences I haven't mastered" : "Words I haven't mastered";
   o[2].text = t ? "New sentences only" : "Words I haven't practiced yet";
+  o[3].hidden = t; if(t && $("optMode").value==="sets") $("optMode").value = "all";   // sets are for words, not sentences
 }
 syncPracticeUI();
 $("listSel").onchange = e => { curList = allLists().find(l=>l.id===e.target.value); profile.settings.lastList = curList.id; saveDB(); renderHome(); };

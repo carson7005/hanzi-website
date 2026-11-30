@@ -5,11 +5,11 @@
    Missed words come back a few cards later in the same session (practice only, not scored again).
    Listen mode (kind "listen"): the word is spoken instead of shown; the character appears after answering. */
 let pst = null;
-function startPinyin(items, keepOrder, kind){
+function startPinyin(items, keepOrder, kind, sets){
   audio();
   profile.settings.shuffle = $("optShuffle").checked; saveDB();
   deck = items.slice(); if(!keepOrder && profile.settings.shuffle) shuffle(deck);
-  idx = 0; sess = { type: kind || "pinyin", engine:"pinyin", listen: kind==="listen", list: curList ? curList.name : "", clean:0, hinted:0, failed:0, review:[], saved:false };
+  idx = 0; sess = { type: kind || "pinyin", engine:"pinyin", listen: kind==="listen", list: curList ? curList.name : "", clean:0, hinted:0, failed:0, review:[], saved:false, sets: sets||null };
   show("pstage"); showPin();
 }
 function showPin(){
@@ -17,7 +17,7 @@ function showPin(){
   pst = { tries:0, hinted:false, done:false, learned:false };
   $("qCount").textContent = `Word ${idx+1} of ${deck.length}`;
   $("qScore").textContent = `${sess.clean} clean · ${sess.hinted} hinted · ${sess.failed} missed`;
-  $("qBar").style.width = (idx/deck.length*100)+"%";
+  $("qBar").style.width = (idx/deck.length*100)+"%"; setsHUD("qCount","qBar");
   $("qTag").textContent = (it.again ? "Again · " : "") + it.section;
   if(sess.listen){
     $("qWord").innerHTML = `<button type="button" class="play" id="qPlay">${ICON_SPEAKER} Play again</button>`;
@@ -37,6 +37,7 @@ function showPin(){
   $("qReveal").classList.remove("hidden"); $("qReveal").disabled = false;
   $("qLearn").classList.toggle("hidden", sess.listen || isMastered(it.word)); $("qLearn").disabled = false;
   inp.focus({preventScroll:true});
+  if(it.study && !sess.listen) pinLearn();        // learning in sets: new words open with the study card
 }
 /* Optional study card for the current word; answering after it counts as needing review. */
 function pinLearn(){
@@ -101,8 +102,9 @@ function pinFinish(result, g){
   $("qCheck").classList.add("hidden");
   let note = "";
   if(!it.again){ record(it.word, result, mapFor(sess.type)); sess[result]++; if(result!=="clean") sess.review.push({it, result}); saveDB(); note = streakNote(it.word, mapFor(sess.type)); }
+  setsResult(it.word, result==="clean" || (result==="hinted" && pst.learned && !pst.tries && !pst.hinted), result==="failed");
   playSound(result);
-  if((result==="failed" || result==="hinted") && (it.again||0) < 2){   // bring it back a few cards later
+  if(!sess.sets && (result==="failed" || result==="hinted") && (it.again||0) < 2){   // sets repeat words their own way   // bring it back a few cards later
     deck.splice(Math.min(deck.length, idx+4), 0, {...it, again:(it.again||0)+1});
   }
   const cls = { clean:"ok", hinted:"warn", failed:"bad" }[result];
@@ -117,11 +119,11 @@ function pinFinish(result, g){
     ${it.examples ? `<div class="more" style="color:var(--muted)">${esc(it.examples)}${it.examplesEn ? " · "+esc(it.examplesEn) : ""}</div>` : ""}`;
   if(profile.settings.sound && !sess.listen) sayLater(it.word, 450);
   $("qScore").textContent = `${sess.clean} clean · ${sess.hinted} hinted · ${sess.failed} missed`;
-  $("qBar").style.width = ((idx+1)/deck.length*100)+"%";
+  $("qBar").style.width = ((idx+1)/deck.length*100)+"%"; setsHUD("qCount","qBar");
   $("qNext").classList.remove("hidden"); $("qNext").textContent = idx+1>=deck.length ? "Finish" : "Next →";
   $("qNext").focus({preventScroll:true});
 }
-function pinNext(){ idx++; if(idx>=deck.length) return endSession(false); showPin(); }
+function pinNext(){ idx++; if(idx>=deck.length) return deckDone(); showPin(); }
 function pinSkip(){
   if(pst.done) return pinNext();
   pinFinish("failed");

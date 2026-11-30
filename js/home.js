@@ -47,7 +47,11 @@ function updateDeckInfo(){
   const items = selectedItems(), mode = $("optMode").value, nNew = items.filter(isNew).length;
   const n = mode==="learn" ? nNew : items.length;
   let msg = "No vocab list found.";
-  if(curList){
+  if(curList && mode==="sets"){
+    const w = setsWords(items).length, k = setsCount(w);
+    msg = `${w} word${w===1?"":"s"} in ${k} set${k===1?"":"s"} of about ${Math.ceil(w/Math.max(k,1))}. Each set repeats until you get every word right ${SET_NEED} times`
+        + (isListenPractice() ? "." : "; new words start with a short lesson.");
+  } else if(curList){
     msg = (mode==="learn" ? `${nNew} word${nNew===1?"":"s"} not practiced yet` : `${n} word${n===1?"":"s"} in this drill` + (nNew ? ` · ${nNew} not practiced yet` : ""))
         + (isListenPractice() ? "" : " · press Learn on any word you don't know yet");
     if(isListenPractice() && !window.speechSynthesis) msg = "This browser can't play speech, so Listen mode won't work here.";

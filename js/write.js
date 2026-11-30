@@ -1,10 +1,10 @@
 "use strict";
 /* Writing drill (Hanzi Writer): draw from memory, hints, optional Learn lesson (watch, trace, copy). */
-function startDrill(items, keepOrder, kind){            // kind "listen": prompt is the spoken word instead of English
+function startDrill(items, keepOrder, kind, sets){            // kind "listen": prompt is the spoken word instead of English
   audio();   // unlock audio on user gesture
   profile.settings.shuffle = $("optShuffle").checked; profile.settings.pinyin = $("optPinyin").checked; saveDB();
   deck = items.slice(); if(!keepOrder && profile.settings.shuffle) shuffle(deck);
-  idx = 0; sess = { type: kind || "write", engine:"write", listen: kind==="listen", list: curList ? curList.name : "", clean:0, hinted:0, failed:0, review:[], saved:false };
+  idx = 0; sess = { type: kind || "write", engine:"write", listen: kind==="listen", list: curList ? curList.name : "", clean:0, hinted:0, failed:0, review:[], saved:false, sets: sets||null };
   show("stage"); showItem();
 }
 function boxSize(n){
@@ -16,7 +16,7 @@ function updateScore(){ $("pScore").textContent = `${sess.clean} clean · ${sess
 function showItem(){
   const it = deck[idx]; finished = false; stopSpeech();
   $("pCount").textContent = `Word ${idx+1} of ${deck.length}`; updateScore();
-  $("pBar").style.width = (idx/deck.length*100)+"%";
+  $("pBar").style.width = (idx/deck.length*100)+"%"; setsHUD("pCount","pBar");
   $("secTag").textContent = it.learned ? "From memory, after learning · " + it.section : it.phase==="recall" ? "Recall check · " + it.section : it.section;
   if(sess.listen){
     $("prompt").innerHTML = `<button type="button" class="play" id="bPlay">${ICON_SPEAKER} Play again</button>`;
@@ -207,13 +207,14 @@ function finishItem(){
     if(st.mistakes) detail = `Right character, with ${st.mistakes} wrong stroke attempt${st.mistakes===1?"":"s"} along the way.`;
   }
   if(result){ record(it.word, result, mapFor(sess.type)); sess[result]++; if(result!=="clean") sess.review.push({it, result}); saveDB(); playSound(result);
-    detail = [detail, streakNote(it.word, mapFor(sess.type))].filter(Boolean).join("<br>"); }
+    detail = [detail, streakNote(it.word, mapFor(sess.type))].filter(Boolean).join("<br>");
+    setsResult(it.word, result==="clean" || (it.learned && !st.hintsUsed && !st.revealed), result==="failed"); }
   setLive("");
   const ex = [`<b style="font-size:20px;font-family:'Songti SC','Noto Serif CJK SC',serif;display:inline">${esc(it.word)}</b> &nbsp;${pyHTML(it)}${sayBtn(it)}${it.english?" — "+esc(it.english):""}`];
   if(it.examples) ex.push(esc(it.examples) + (it.examplesEn ? ` <span style="color:var(--muted)">· ${esc(it.examplesEn)}</span>` : ""));
   const v = $("verdict"); v.className = "verdict show "+cls;
   v.innerHTML = `<b>${head}</b>${detail?`<div class="more">${detail}</div>`:""}<div class="more">${ex.join("<br>")}</div>`;
-  updateScore(); $("pBar").style.width = ((idx+1)/deck.length*100)+"%";
+  updateScore(); $("pBar").style.width = ((idx+1)/deck.length*100)+"%"; setsHUD("pCount","pBar");
   $("bNext").classList.remove("hidden"); $("bNext").textContent = idx+1>=deck.length ? "Finish" : "Next →";
   $("bNext").focus({preventScroll:true});
   ["bHint","bReveal","bRetry","bLearn"].forEach(id=>$(id).disabled=true);
@@ -230,11 +231,11 @@ function redraw(){ if(!finished) buildBoxes(false); }
 function next(){
   if(deck[idx].phase==="learn" && learnStage<2){ learnStage++; enterLearnStage(); return; }
   if(deck[idx].phase==="learn"){ deck[idx].phase = undefined; showItem(); return; }   // lesson done: back to the quiz for this word
-  idx++; if(idx>=deck.length) return endSession(false); showItem(); }
+  idx++; if(idx>=deck.length) return deckDone(); showItem(); }
 function skip(){
   if(deck[idx].phase==="learn"){ watchToken++; writers.forEach(w=>{ try{w.cancelQuiz();}catch(e){} }); learnStage = 2; finished = true; return next(); }   // skipping a lesson doesn't score anything
   if(finished) return next();
   writers.forEach(w=>{ try{w.cancelQuiz();}catch(e){} });
-  record(deck[idx].word, "failed", mapFor(sess.type)); sess.failed++; sess.review.push({it:deck[idx], result:"failed"}); saveDB();
+  record(deck[idx].word, "failed", mapFor(sess.type)); setsResult(deck[idx].word, false, true); sess.failed++; sess.review.push({it:deck[idx], result:"failed"}); saveDB();
   next();
 }
