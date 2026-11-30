@@ -5,9 +5,32 @@
   --accent:#151515; --accent2:#b9a58c; --accent-ink:#fff; --beige:#f1ece5; --beige2:#e8e0d5; --focus:rgba(185,165,140,.35);
   --ok:#2f8a4c; --ok-bg:#e7f4ea; --bad:#c24848; --bad-bg:#fbe7e7;
   --warn:#b07a2a; --warn-bg:#fbf1e2; --grid:#efeae3;
-  --shadow:0 1px 2px rgba(40,30,20,.04),0 6px 24px rgba(40,30,20,.05);
+  --shadow:0 1px 2px rgba(40,30,20,.04),0 6px 24px rgba(40,30,20,.05); --dlg-shadow:0 20px 60px rgba(40,30,20,.15); --backdrop:rgba(246,244,241,.7);
+  --accent-hover:#333; --logo-bg:#151515; --logo-ink:#fff;
+  --t1:#d64550; --t2:#d9822b; --t3:#2f9a5a; --t4:#2f74c9; --t5:#9a958d;
   --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC",sans-serif;
   --han:"Songti SC","Noto Serif CJK SC","Noto Serif SC",serif;
+}
+/* Dark mode: follows the system unless the toggle picked a theme (data-theme on <html>). */
+@media (prefers-color-scheme:dark){ :root:not([data-theme=light]){
+  color-scheme:dark;
+  --bg:#141311; --card:#1c1b19; --card2:#232220; --ink:#ece9e4; --muted:#9a948b; --line:#2c2a27; --line2:#3a3733;
+  --accent:#ece9e4; --accent2:#c2ae94; --accent-ink:#151515; --accent-hover:#fff; --beige:#2e2a24; --beige2:#3d372f; --focus:rgba(194,174,148,.3);
+  --ok:#6fcf8e; --ok-bg:rgba(111,207,142,.12); --bad:#f08080; --bad-bg:rgba(240,128,128,.12);
+  --warn:#e3b064; --warn-bg:rgba(227,176,100,.12); --grid:#2a2825;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 24px rgba(0,0,0,.25); --dlg-shadow:0 20px 60px rgba(0,0,0,.5); --backdrop:rgba(10,9,8,.6);
+  --logo-bg:#ece9e4; --logo-ink:#151515;
+  --t1:#ff7a85; --t2:#ffb454; --t3:#6fdc9a; --t4:#6fb4ff; --t5:#9d97ae;
+} }
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --bg:#141311; --card:#1c1b19; --card2:#232220; --ink:#ece9e4; --muted:#9a948b; --line:#2c2a27; --line2:#3a3733;
+  --accent:#ece9e4; --accent2:#c2ae94; --accent-ink:#151515; --accent-hover:#fff; --beige:#2e2a24; --beige2:#3d372f; --focus:rgba(194,174,148,.3);
+  --ok:#6fcf8e; --ok-bg:rgba(111,207,142,.12); --bad:#f08080; --bad-bg:rgba(240,128,128,.12);
+  --warn:#e3b064; --warn-bg:rgba(227,176,100,.12); --grid:#2a2825;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 24px rgba(0,0,0,.25); --dlg-shadow:0 20px 60px rgba(0,0,0,.5); --backdrop:rgba(10,9,8,.6);
+  --logo-bg:#ece9e4; --logo-ink:#151515;
+  --t1:#ff7a85; --t2:#ffb454; --t3:#6fdc9a; --t4:#6fb4ff; --t5:#9d97ae;
 }
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -15,7 +38,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);min-height:
 .wrap{max-width:760px;margin:0 auto;padding:24px 16px 48px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 h1{font:700 20px/1.2 var(--sans);margin:0;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
-.logo{width:36px;height:36px;border-radius:10px;background:var(--ink);color:#fff;display:grid;place-items:center;font:600 18px var(--han);flex:none}
+.logo{width:36px;height:36px;border-radius:10px;background:var(--logo-bg);color:var(--logo-ink);display:grid;place-items:center;font:600 18px var(--han);flex:none}
 .sub{color:var(--muted);font-size:13px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:14px;box-shadow:var(--shadow)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
@@ -24,7 +47,7 @@ button:hover,.btn:hover{background:var(--card2);border-color:var(--line2)}
 button:active{transform:translateY(1px)}
 button:disabled{opacity:.45;cursor:default}
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
-button.primary:hover{background:#333;border-color:#333}
+button.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
 button:focus-visible,.btn:focus-within,select:focus-visible,input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
 .ico{width:1.1em;height:1.1em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;flex:none}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
@@ -91,12 +114,11 @@ h2.sec{font:600 16px var(--sans);margin:0 0 8px;letter-spacing:-.01em}
 
 /* ---- v5: save/load, pinyin & tones ---- */
 [hidden]{display:none!important}
-:root{--t1:#d64550; --t2:#d9822b; --t3:#2f9a5a; --t4:#2f74c9; --t5:#9a958d}
 .t1{color:var(--t1)} .t2{color:var(--t2)} .t3{color:var(--t3)} .t4{color:var(--t4)} .t5{color:var(--t5)}
 
 
-dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:20px 22px;width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 20px 60px rgba(40,30,20,.15)}
-dialog::backdrop{background:rgba(246,244,241,.7);backdrop-filter:blur(4px)}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:20px 22px;width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;box-shadow:var(--dlg-shadow)}
+dialog::backdrop{background:var(--backdrop);backdrop-filter:blur(4px)}
 dialog h3{font:600 12px var(--sans);margin:16px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 dialog .sub{margin:8px 0 0}
 dialog textarea,dialog input[type=text]{display:block;width:100%;font:13px ui-monospace,Menlo,monospace;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:0 0 8px;resize:vertical}
@@ -157,11 +179,11 @@ button.play{font-size:18px;padding:12px 26px;border-radius:999px;display:inline-
 button.play:hover{background:var(--beige2)}
 .qword button.play{font-family:var(--sans)}
 button.linkbtn{background:none;border:0;padding:0 4px;color:var(--ink);text-decoration:underline;text-decoration-color:var(--accent2);text-underline-offset:3px;font-size:inherit}
-button.linkbtn:hover{background:none;color:#555}
+button.linkbtn:hover{background:none;color:var(--muted)}
 
 /* ---- v12: welcome popup, guest reminder ---- */
 dialog.welcome{width:min(420px,calc(100vw - 32px));text-align:center;padding:28px 24px 22px}
-.welcome .wicon{width:64px;height:64px;margin:0 auto 14px;border-radius:16px;display:grid;place-items:center;font:600 22px var(--han);color:#fff;background:var(--ink)}
+.welcome .wicon{width:64px;height:64px;margin:0 auto 14px;border-radius:16px;display:grid;place-items:center;font:600 22px var(--han);color:var(--logo-ink);background:var(--logo-bg)}
 .welcome h2{font:700 21px var(--sans);margin:0 0 8px;letter-spacing:-.02em}
 .welcome p{margin:0 0 16px;color:var(--ink)}
 .welcome p.sub{margin:12px 0 0;color:var(--muted)}
