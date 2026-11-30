@@ -19,9 +19,10 @@ function startSession(){
 /* ---------------- Learn in small sets (like Quizlet Learn) ----------------
    The words are split into sets of about SET_SIZE. A set keeps cycling, reshuffled each pass, until every
    word in it has been answered right SET_NEED times (a miss resets that word). New words open with the Learn
-   lesson (writing) or the study card (pinyin). A checkpoint follows each set; after the last, an optional
-   final review goes through every word once. */
-const SET_SIZE = 6, SET_NEED = 2;
+   lesson (writing) or the study card (pinyin). A checkpoint follows each set. Every REVIEW_EVERY sets, a review
+   round tests up to REVIEW_SIZE random words from the earlier sets (missed ones repeat until right once).
+   After the last set, an optional final review goes through every word once. */
+const SET_SIZE = 6, SET_NEED = 2, REVIEW_EVERY = 2, REVIEW_SIZE = 8;
 const setsWords = items => { const left = items.filter(it => !isMastered(it.word)); return left.length ? left : items; };
 const setsCount = n => Math.ceil(n / SET_SIZE);
 function startSets(list){
@@ -29,15 +30,15 @@ function startSets(list){
   if($("optShuffle").checked) list = shuffle(list.slice());
   const size = Math.ceil(list.length / setsCount(list.length)), groups = [];
   for(let i=0; i<list.length; i+=size) groups.push(list.slice(i, i+size));
-  const S = { groups, gi:0, got:{}, final:false, finalStart:0 };
+  const S = { groups, gi:0, got:{}, review:null, final:false, finalStart:0 };
   const first = setsPass(groups[0], true), p = profile.settings.practice;
   if(p==="pinyin") startPinyin(first, true, undefined, S);
   else if(p==="listen") profile.settings.lans==="write" ? startDrill(first, true, "listen", S) : startPinyin(first, true, "listen", S);
   else startDrill(first, true, undefined, S);
 }
 /* One pass through some words. On a set's first pass, new words get the lesson / study card first. */
-function setsPass(items, first){
-  const p = items.map(it => ({ ...it, phase:undefined, learned:false, again:0, study:false }));
+function setsPass(items, first, review){
+  const p = items.map(it => ({ ...it, phase:undefined, learned:false, again:0, study:false, review:!!review }));
   if(!first) shuffle(p);
   if(first && !isListenPractice()) p.forEach(it => { if(!isNew(it)) return;
     if(profile.settings.practice==="pinyin") it.study = true; else { it.phase = "learn"; it.learned = true; } });
@@ -45,9 +46,16 @@ function setsPass(items, first){
   if(p.length>1 && prev && p[0].word===prev.word) [p[0], p[1]] = [p[1], p[0]];     // never the same word twice in a row
   return p;
 }
+/* Review words: older sets first (the set just finished was drilled a moment ago), topped up from it if needed. */
+function reviewWords(S){
+  const older = shuffle(S.groups.slice(0, S.gi).flat()), recent = shuffle(S.groups[S.gi].slice());
+  return older.concat(recent).slice(0, Math.min(REVIEW_SIZE, older.length + recent.length));
+}
+const reviewDue = S => (S.gi+1) % REVIEW_EVERY === 0 && S.gi+1 < S.groups.length;
 /* Called after each scored answer. ok = right from memory (no hints, no reveal). */
 function setsResult(word, ok, failed){
   const S = sess && sess.sets; if(!S || S.final) return;
+  if(S.review){ const R = S.review; if(!(word in R.first)) R.first[word] = ok; R.ok[word] = ok; return; }
   S.got[word] = ok ? (S.got[word]||0) + 1 : failed ? 0 : (S.got[word]||0);
 }
 /* Replaces the "Word 3 of 12" counter and progress bar while learning in sets. */
@@ -56,6 +64,11 @@ function setsHUD(countId, barId){
   if(S.final){
     const n = deck.length - S.finalStart, k = idx - S.finalStart;
     $(countId).textContent = `Final review · ${k+1} of ${n}`; $(barId).style.width = (k/n*100)+"%"; return;
+  }
+  if(S.review){
+    const R = S.review, done = R.words.filter(it => R.ok[it.word]).length;
+    $(countId).textContent = `Review of earlier sets · ${done}/${R.words.length} remembered`;
+    $(barId).style.width = (done / R.words.length * 100)+"%"; return;
   }
   const g = S.groups[S.gi], done = g.filter(it => (S.got[it.word]||0) >= SET_NEED).length;
   const pts = g.reduce((a, it) => a + Math.min(SET_NEED, S.got[it.word]||0), 0);
@@ -67,26 +80,43 @@ function resumeDrill(){ if(sess.engine==="pinyin"){ show("pstage"); showPin(); }
 function deckDone(){
   const S = sess.sets;
   if(!S || S.final) return endSession(false);
+  if(S.review){
+    const left = S.review.words.filter(it => !S.review.ok[it.word]);
+    if(left.length){ deck.push(...setsPass(left, false, true)); resumeDrill(); return; }
+    return setsCheckpoint(true);
+  }
   const left = S.groups[S.gi].filter(it => (S.got[it.word]||0) < SET_NEED);
   if(left.length){ deck.push(...setsPass(left, false)); resumeDrill(); return; }
-  setsCheckpoint();
+  setsCheckpoint(false);
 }
-function setsCheckpoint(){
+function setsCheckpoint(afterReview){
   const S = sess.sets, g = S.groups[S.gi], last = S.gi+1 >= S.groups.length, all = S.groups.flat();
-  const chips = (items, cls) => `<div class="words">${items.map(it => `<span class="w ${cls}" title="${esc(it.english||it.pinyin||"")}">${esc(it.word)}</span>`).join("")}</div>`;
+  const review = !afterReview && reviewDue(S);
+  const chips = (items, cls) => `<div class="words">${items.map(it => `<span class="w ${typeof cls==="function" ? cls(it) : cls}" title="${esc(it.english||it.pinyin||"")}">${esc(it.word)}</span>`).join("")}</div>`;
+  let head, body;
+  if(afterReview){
+    const R = S.review, firstTry = R.words.filter(it => R.first[it.word]).length;
+    head = "Review done";
+    body = `<div class="sub">${firstTry} of ${R.words.length} remembered on the first try${firstTry<R.words.length ? " (yellow ones needed another go)" : ""}:</div>
+      ${chips(R.words, it => R.first[it.word] ? "m" : "h")}`;
+  } else {
+    head = last ? "All sets done!" : `Set ${S.gi+1} of ${S.groups.length} done`;
+    body = `<div class="sub">You got each of these right ${SET_NEED} times:</div>${chips(g, "m")}`;
+  }
+  body += last ? `<div style="margin-top:12px">Finish with a final review: every word from this session once, mixed up.</div>`
+       : review ? `<div style="margin-top:12px">Quick check before set ${S.gi+2}: ${Math.min(REVIEW_SIZE, S.groups.slice(0, S.gi+1).flat().length)} random words from the sets so far, to make sure they've stuck.</div>`
+       : `<div class="sub" style="margin-top:14px">Next set:</div>${chips(S.groups[S.gi+1], "")}`;
   playSound("clean");
-  $("summary").innerHTML = `<h2 class="sec" style="font-size:20px">${last ? "All sets done!" : `Set ${S.gi+1} of ${S.groups.length} done`}</h2>
-    <div class="sub">You got each of these right ${SET_NEED} times:</div>${chips(g, "m")}
-    ${last ? `<div style="margin-top:12px">Finish with a final review: every word from this session once, mixed up.</div>`
-           : `<div class="sub" style="margin-top:14px">Next set:</div>${chips(S.groups[S.gi+1], "")}`}
+  $("summary").innerHTML = `<h2 class="sec" style="font-size:20px">${head}</h2>${body}
     <div class="row" style="margin-top:16px">
-      <button class="primary" id="setGo">${last ? `Final review (${all.length} words)` : `Start set ${S.gi+2} →`}</button>
+      <button class="primary" id="setGo">${last ? `Final review (${all.length} words)` : review ? "Start review →" : `Start set ${S.gi+2} →`}</button>
       <button id="setEnd">${last ? "Finish" : "End session"}</button>
     </div>`;
   show("summary");
   $("setGo").onclick = () => {
-    if(last){ S.final = true; S.finalStart = deck.length; deck.push(...setsPass(all, false)); }
-    else { S.gi++; deck.push(...setsPass(S.groups[S.gi], true)); }
+    if(last){ S.review = null; S.final = true; S.finalStart = deck.length; deck.push(...setsPass(all, false)); }
+    else if(review){ const words = reviewWords(S); S.review = { words, ok:{}, first:{} }; deck.push(...setsPass(words, false, true)); }
+    else { S.review = null; S.gi++; deck.push(...setsPass(S.groups[S.gi], true)); }
     resumeDrill();
   };
   $("setEnd").onclick = () => endSession(false);

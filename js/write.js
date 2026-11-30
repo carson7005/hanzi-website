@@ -17,7 +17,7 @@ function showItem(){
   const it = deck[idx]; finished = false; stopSpeech();
   $("pCount").textContent = `Word ${idx+1} of ${deck.length}`; updateScore();
   $("pBar").style.width = (idx/deck.length*100)+"%"; setsHUD("pCount","pBar");
-  $("secTag").textContent = it.learned ? "From memory, after learning · " + it.section : it.phase==="recall" ? "Recall check · " + it.section : it.section;
+  $("secTag").textContent = it.review ? "Review · " + it.section : it.learned ? "From memory, after learning · " + it.section : it.phase==="recall" ? "Recall check · " + it.section : it.section;
   if(sess.listen){
     $("prompt").innerHTML = `<button type="button" class="play" id="bPlay">${ICON_SPEAKER} Play again</button>`;
     $("hint").innerHTML = `Listen, then write it. <button type="button" class="linkbtn" id="bMeaning">Show meaning</button>`;
