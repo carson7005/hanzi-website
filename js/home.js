@@ -40,6 +40,12 @@ function selectedItems(){
   }
   return out;
 }
+/* The words a drill would use right now: selected sections, then the Words option. */
+function drillWords(){
+  if(isTranslatePractice()) return translateItems();
+  const items = selectedItems(), mode = $("optMode").value;
+  return mode==="learn" ? items.filter(isNew) : mode==="sets" ? setsWords(items) : items;
+}
 const isNew = it => { const s = stat(it.word); return !s || s.seen===0; };
 function updateDeckInfo(){
   if(isTranslatePractice()){
@@ -66,8 +72,7 @@ function updateDeckInfo(){
 function renderProgress(){
   const P = $("progressPanel");
   if(!curList){ P.innerHTML = `<h2 class="sec">Progress</h2><div class="sub">No list yet.</div>`; return; }
-  const inSecs = i => activeSections.has(i.section);                 // only the sections picked above
-  const uniq = [...new Map((isTranslatePractice() ? sentencesFor(curList) : curList.items).filter(inSecs).map(i=>[i.word,i])).values()];
+  const uniq = drillWords();                                          // only what the sections and Words option pick
   let mastered=0, practiced=0, att=0, clean=0;
   uniq.forEach(i => { const s = stat(i.word); if(s){ practiced++; att += s.seen; clean += s.clean; if(masteredStat(s)) mastered++; } });
   const acc = att ? Math.round(clean/att*100) : 0;
@@ -85,7 +90,7 @@ function renderProgress(){
     `<div class="note">${new Date(s.ts).toLocaleDateString()} · ${esc(s.list)}${s.type && s.type!=="write" ? ` (${s.type})` : ""}: ${s.clean} clean, ${s.hinted} with hints, ${s.failed} missed</div>`).join("");
   P.innerHTML = `<h2 class="sec">Progress — ${esc(curList.name)} · ${({ translate:"translation", pinyin:"pinyin &amp; tones", listen:"listening", write:"writing" })[profile.settings.practice] || "writing"}</h2>
     <div class="stats"><div><b>${mastered}/${uniq.length}</b>mastered</div><div><b>${practiced}/${uniq.length}</b>practiced</div><div><b>${att?acc+"%":"–"}</b>clean on first go</div></div>
-    <div class="words">${chips}</div>
+    <div class="words">${chips || `<span class="sub">No ${isTranslatePractice() ? "sentences" : "words"} match these choices.</span>`}</div>
     <div class="legend"><span>■ green: mastered (${MASTER_STREAK} clean in a row; stays mastered)</span><span>■ yellow: last time used hints</span><span>■ red: last time missed</span><span>□ not practiced / in progress</span></div>
     <div style="margin-top:10px">${recent}</div>`;
 }

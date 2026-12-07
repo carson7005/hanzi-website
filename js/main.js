@@ -23,7 +23,7 @@ function syncPracticeUI(){
 }
 syncPracticeUI();
 $("listSel").onchange = e => { curList = allLists().find(l=>l.id===e.target.value); profile.settings.lastList = curList.id; saveDB(); renderHome(); };
-$("optMode").onchange = updateDeckInfo;
+$("optMode").onchange = () => { updateDeckInfo(); renderProgress(); };
 $("optShuffle").onchange = () => { profile.settings.shuffle = $("optShuffle").checked; saveDB(); };
 $("optPinyin").onchange = () => { profile.settings.pinyin = $("optPinyin").checked; saveDB();
   if(sess && !$("stage").classList.contains("hidden") && deck[idx]) $("hint").textContent = profile.settings.pinyin ? deck[idx].pinyin : ""; };
