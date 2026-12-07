@@ -9,11 +9,14 @@ function renderHome(){
   al.forEach(l => { const o = document.createElement("option"); o.value = l.id; o.textContent = `${l.name} (${l.items.length})`; sel.appendChild(o); });
   if(curList) sel.value = curList.id;
   const secs = curList ? [...new Set(curList.items.map(i=>i.section))] : [];
-  activeSections = new Set(secs);
+  const sameList = curList && renderHome.listId === curList.id;          // re-render of the same list (e.g. after a sync): keep the section filter
+  activeSections = sameList ? new Set(secs.filter(s => activeSections.has(s))) : new Set(secs);
+  if(sameList && !activeSections.size) activeSections = new Set(secs);
+  renderHome.listId = curList ? curList.id : null;
   const box = $("sections"); box.innerHTML = "";
   secs.forEach(s => {
     const n = curList.items.filter(i=>i.section===s).length;
-    const b = document.createElement("button"); b.className = "chip"; b.setAttribute("aria-pressed","true"); b.textContent = `${s} (${n})`;
+    const b = document.createElement("button"); b.className = "chip"; b.setAttribute("aria-pressed", String(activeSections.has(s))); b.textContent = `${s} (${n})`;
     b.onclick = () => { if(activeSections.has(s)){ activeSections.delete(s); b.setAttribute("aria-pressed","false"); } else { activeSections.add(s); b.setAttribute("aria-pressed","true"); } updateDeckInfo(); };
     box.appendChild(b);
   });
