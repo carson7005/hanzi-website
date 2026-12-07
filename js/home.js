@@ -17,7 +17,7 @@ function renderHome(){
   secs.forEach(s => {
     const n = curList.items.filter(i=>i.section===s).length;
     const b = document.createElement("button"); b.className = "chip"; b.setAttribute("aria-pressed", String(activeSections.has(s))); b.textContent = `${s} (${n})`;
-    b.onclick = () => { if(activeSections.has(s)){ activeSections.delete(s); b.setAttribute("aria-pressed","false"); } else { activeSections.add(s); b.setAttribute("aria-pressed","true"); } updateDeckInfo(); };
+    b.onclick = () => { if(activeSections.has(s)){ activeSections.delete(s); b.setAttribute("aria-pressed","false"); } else { activeSections.add(s); b.setAttribute("aria-pressed","true"); } updateDeckInfo(); renderProgress(); };
     box.appendChild(b);
   });
   updateDeckInfo(); renderProgress(); show("screenHome");
@@ -66,7 +66,8 @@ function updateDeckInfo(){
 function renderProgress(){
   const P = $("progressPanel");
   if(!curList){ P.innerHTML = `<h2 class="sec">Progress</h2><div class="sub">No list yet.</div>`; return; }
-  const uniq = isTranslatePractice() ? sentencesFor(curList) : [...new Map(curList.items.map(i=>[i.word,i])).values()];
+  const inSecs = i => activeSections.has(i.section);                 // only the sections picked above
+  const uniq = [...new Map((isTranslatePractice() ? sentencesFor(curList) : curList.items).filter(inSecs).map(i=>[i.word,i])).values()];
   let mastered=0, practiced=0, att=0, clean=0;
   uniq.forEach(i => { const s = stat(i.word); if(s){ practiced++; att += s.seen; clean += s.clean; if(masteredStat(s)) mastered++; } });
   const acc = att ? Math.round(clean/att*100) : 0;
