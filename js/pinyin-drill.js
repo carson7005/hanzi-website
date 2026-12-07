@@ -102,7 +102,7 @@ function pinFinish(result, g){
   $("qCheck").classList.add("hidden");
   let note = "";
   if(!it.again){ record(it.word, result, mapFor(sess.type)); sess[result]++; if(result!=="clean") sess.review.push({it, result}); saveDB(); note = streakNote(it.word, mapFor(sess.type)); }
-  setsResult(it.word, result==="clean" || (result==="hinted" && pst.learned && !pst.tries && !pst.hinted), result==="failed");
+  setsResult(it.word, result==="clean");
   playSound(result);
   if(!sess.sets && (result==="failed" || result==="hinted") && (it.again||0) < 2){   // sets repeat words their own way   // bring it back a few cards later
     deck.splice(Math.min(deck.length, idx+4), 0, {...it, again:(it.again||0)+1});

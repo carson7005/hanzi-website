@@ -58,7 +58,7 @@ function updateDeckInfo(){
   let msg = "No vocab list found.";
   if(curList && mode==="sets"){
     const w = setsWords(items).length, k = setsCount(w);
-    msg = `${w} word${w===1?"":"s"} in ${k} set${k===1?"":"s"} of about ${Math.ceil(w/Math.max(k,1))}. Each set repeats until you get every word right ${SET_NEED} times`
+    msg = `${w} word${w===1?"":"s"} in ${k} set${k===1?"":"s"} of about ${Math.ceil(w/Math.max(k,1))}. Each set repeats until you get every word clean ${SET_NEED} times in a row (that masters it)`
         + (isListenPractice() ? "" : "; new words start with a short lesson")
         + (k > REVIEW_EVERY ? `. Every ${REVIEW_EVERY} sets, a quick review checks words from earlier sets.` : ".");
   } else if(curList){

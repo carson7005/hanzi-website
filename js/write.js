@@ -208,7 +208,7 @@ function finishItem(){
   }
   if(result){ record(it.word, result, mapFor(sess.type)); sess[result]++; if(result!=="clean") sess.review.push({it, result}); saveDB(); playSound(result);
     detail = [detail, streakNote(it.word, mapFor(sess.type))].filter(Boolean).join("<br>");
-    setsResult(it.word, result==="clean" || (it.learned && !st.hintsUsed && !st.revealed), result==="failed"); }
+    setsResult(it.word, result==="clean"); }
   setLive("");
   const ex = [`<b style="font-size:20px;font-family:'Songti SC','Noto Serif CJK SC',serif;display:inline">${esc(it.word)}</b> &nbsp;${pyHTML(it)}${sayBtn(it)}${it.english?" — "+esc(it.english):""}`];
   if(it.examples) ex.push(esc(it.examples) + (it.examplesEn ? ` <span style="color:var(--muted)">· ${esc(it.examplesEn)}</span>` : ""));
@@ -236,6 +236,6 @@ function skip(){
   if(deck[idx].phase==="learn"){ watchToken++; writers.forEach(w=>{ try{w.cancelQuiz();}catch(e){} }); learnStage = 2; finished = true; return next(); }   // skipping a lesson doesn't score anything
   if(finished) return next();
   writers.forEach(w=>{ try{w.cancelQuiz();}catch(e){} });
-  record(deck[idx].word, "failed", mapFor(sess.type)); setsResult(deck[idx].word, false, true); sess.failed++; sess.review.push({it:deck[idx], result:"failed"}); saveDB();
+  record(deck[idx].word, "failed", mapFor(sess.type)); setsResult(deck[idx].word, false); sess.failed++; sess.review.push({it:deck[idx], result:"failed"}); saveDB();
   next();
 }

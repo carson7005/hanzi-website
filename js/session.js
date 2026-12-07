@@ -18,11 +18,11 @@ function startSession(){
 
 /* ---------------- Learn in small sets (like Quizlet Learn) ----------------
    The words are split into sets of about SET_SIZE. A set keeps cycling, reshuffled each pass, until every
-   word in it has been answered right SET_NEED times (a miss resets that word). New words open with the Learn
+   word in it has been answered clean SET_NEED times in a row (a hint or miss resets that word), which also masters it. New words open with the Learn
    lesson (writing) or the study card (pinyin). A checkpoint follows each set. Every REVIEW_EVERY sets, a review
    round tests up to REVIEW_SIZE random words from the earlier sets (missed ones repeat until right once).
    After the last set, an optional final review goes through every word once. */
-const SET_SIZE = 6, SET_NEED = 2, REVIEW_EVERY = 2, REVIEW_SIZE = 8;
+const SET_SIZE = 6, SET_NEED = MASTER_STREAK, REVIEW_EVERY = 2, REVIEW_SIZE = 8;
 const setsWords = items => { const left = items.filter(it => !isMastered(it.word)); return left.length ? left : items; };
 const setsCount = n => Math.ceil(n / SET_SIZE);
 function startSets(list){
@@ -52,11 +52,12 @@ function reviewWords(S){
   return older.concat(recent).slice(0, Math.min(REVIEW_SIZE, older.length + recent.length));
 }
 const reviewDue = S => (S.gi+1) % REVIEW_EVERY === 0 && S.gi+1 < S.groups.length;
-/* Called after each scored answer. ok = right from memory (no hints, no reveal). */
-function setsResult(word, ok, failed){
+/* Called after each scored answer. ok = a clean result (from memory, no hints, not straight after a lesson).
+   Same rule as mastery: a word leaves its set after SET_NEED clean answers in a row, so a finished set means mastered. */
+function setsResult(word, ok){
   const S = sess && sess.sets; if(!S || S.final) return;
   if(S.review){ const R = S.review; if(!(word in R.first)) R.first[word] = ok; R.ok[word] = ok; return; }
-  S.got[word] = ok ? (S.got[word]||0) + 1 : failed ? 0 : (S.got[word]||0);
+  S.got[word] = ok ? (S.got[word]||0) + 1 : 0;
 }
 /* Replaces the "Word 3 of 12" counter and progress bar while learning in sets. */
 function setsHUD(countId, barId){
@@ -101,7 +102,7 @@ function setsCheckpoint(afterReview){
       ${chips(R.words, it => R.first[it.word] ? "m" : "h")}`;
   } else {
     head = last ? "All sets done!" : `Set ${S.gi+1} of ${S.groups.length} done`;
-    body = `<div class="sub">You got each of these right ${SET_NEED} times:</div>${chips(g, "m")}`;
+    body = `<div class="sub">You got each of these clean ${SET_NEED} times in a row, so they\u2019re all mastered:</div>${chips(g, "m")}`;
   }
   body += last ? `<div style="margin-top:12px">Finish with a final review: every word from this session once, mixed up.</div>`
        : review ? `<div style="margin-top:12px">Quick check before set ${S.gi+2}: ${Math.min(REVIEW_SIZE, S.groups.slice(0, S.gi+1).flat().length)} random words from the sets so far, to make sure they've stuck.</div>`
