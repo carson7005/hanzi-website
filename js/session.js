@@ -128,7 +128,7 @@ function record(word, result, map = profile.progress){      // result: clean | h
   profile.backup.changes = (profile.backup.changes||0) + 1;
   const key = PROGRESS_KEYS.find(k => profile[k]===map);      // another tab may have saved newer progress for this word
   if(key){ try{ const saved = (JSON.parse(localStorage.getItem(STORE_KEY)||"null")||{})[key]||{}, o = saved[word];
-    if(o && (o.ts||0) > ((map[word]&&map[word].ts)||0)) map[word] = o; }catch(e){} }
+    if(o && fixTs(o.ts) > ((map[word]&&map[word].ts)||0)){ o.ts = fixTs(o.ts); map[word] = o; } }catch(e){} }
   const s = map[word] || (map[word] = { seen:0, clean:0, hinted:0, failed:0, streak:0, last:null, ts:0 });
   s.seen++; s[result]++; s.last = result; s.ts = Date.now();
   s.streak = result==="clean" ? s.streak+1 : 0;

@@ -5,6 +5,10 @@ const CJK = /[㐀-鿿]/;
 const STORE_KEY = "hanziDrill.v2";
 const HINTS_PER_WORD = 3;
 const MASTER_STREAK = 2;           // clean results in a row to count a word as "mastered" (once earned, it stays)
+/* A time more than a day ahead is corrupt: an old cached copy of the app once read times stored in seconds as minutes,
+   pushing some words to the year 5379, where they "won" every sync and wiped newer results. Undo that (÷60) or drop it. */
+const fixTs = t => { const lim = Date.now() + 864e5; if(!(t > lim)) return t || 0; const back = Math.round(t / 60); return back <= lim ? back : 0; };
+const fixStats = m => { for(const s of Object.values(m||{})) if(s && typeof s==="object") s.ts = fixTs(s.ts); return m||{}; };
 const masteredStat = s => !!s && (!!s.mastered || s.streak >= MASTER_STREAK);
 
 /* ---------------- Storage (this browser only) ---------------- */
@@ -14,7 +18,7 @@ function mergeState(src){
   const st = freshState();
   if(src && typeof src==="object"){
     Object.assign(st.settings, src.settings||{});
-    st.progress = src.progress || {}; st.pinyin = src.pinyin || {}; st.translate = src.translate || {}; st.listen = src.listen || {}; st.sessions = src.sessions || [];
+    st.progress = fixStats(src.progress); st.pinyin = fixStats(src.pinyin); st.translate = fixStats(src.translate); st.listen = fixStats(src.listen); st.sessions = src.sessions || [];
     Object.assign(st.backup, src.backup||{}); st.resetAt = src.resetAt || 0;
   }
   return st;
@@ -161,7 +165,7 @@ const mapFor = type => ({ write:profile.progress, pinyin:profile.pinyin, transla
 const packStats = m => Object.fromEntries(Object.entries(m||{}).map(([w,s]) =>         // times stored in whole seconds, rounded down
   [w, [s.seen, s.clean, s.failed, s.streak, Math.max(0, LASTS.indexOf(s.last)), Math.floor((s.ts||0)/1000), masteredStat(s) ? 1 : 0]]));
 const unpackStats = (m, unit = 1000) => Object.fromEntries(Object.entries(m||{}).map(([w,a]) =>
-  [w, { seen:a[0], clean:a[1], hinted:Math.max(0, a[0]-a[1]-a[2]), failed:a[2], streak:a[3], last:LASTS[a[4]]||null, ts:a[5]*unit, mastered:!!a[6] || a[3] >= MASTER_STREAK }]));
+  [w, { seen:a[0], clean:a[1], hinted:Math.max(0, a[0]-a[1]-a[2]), failed:a[2], streak:a[3], last:LASTS[a[4]]||null, ts:fixTs(a[5] * (a[5] > 1e9 ? 1000 : unit)), mastered:!!a[6] || a[3] >= MASTER_STREAK }]));
 function b64url(bytes){ let s = ""; for(let i=0;i<bytes.length;i+=8192) s += String.fromCharCode(...bytes.subarray(i, i+8192)); return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
 function unb64url(str){ const bin = atob(str.replace(/-/g,"+").replace(/_/g,"/")); const a = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) a[i] = bin.charCodeAt(i); return a; }
 async function pipeBytes(bytes, stream){ return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
