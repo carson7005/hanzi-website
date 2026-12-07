@@ -131,11 +131,13 @@ function record(word, result, map = profile.progress){      // result: clean | h
   const s = map[word] || (map[word] = { seen:0, clean:0, hinted:0, failed:0, streak:0, last:null, ts:0 });
   s.seen++; s[result]++; s.last = result; s.ts = Date.now();
   s.streak = result==="clean" ? s.streak+1 : 0;
+  if(s.streak >= MASTER_STREAK) s.mastered = true;               // mastery stays even if a later try slips
 }
 /* One line for the verdict: how close the word is to being mastered. */
 function streakNote(word, map){
   const s = map[word]; if(!s) return "";
   if(s.streak >= MASTER_STREAK) return s.streak===MASTER_STREAK ? "Mastered!" : `Mastered (${s.streak} clean in a row).`;
+  if(s.mastered) return s.streak > 0 ? "Still mastered." : "Still mastered. This one could use a quick review.";
   if(s.streak > 0) return `${MASTER_STREAK - s.streak===1 ? "One more clean round" : (MASTER_STREAK - s.streak)+" more clean rounds"} to master it.`;
   return `Streak reset. Get it clean ${MASTER_STREAK} times in a row to master it.`;
 }

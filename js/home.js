@@ -24,7 +24,7 @@ const isTranslatePractice = () => profile.settings.practice === "translate";
 const isListenPractice = () => profile.settings.practice === "listen";
 const progMap = () => mapFor(profile.settings.practice || "write");   // each practice type is tracked separately
 const stat = w => (progMap()[w] || null);
-const isMastered = w => { const s = stat(w); return !!s && s.streak >= MASTER_STREAK; };
+const isMastered = w => masteredStat(stat(w));
 function selectedItems(){
   if(!curList) return [];
   const seen = new Set(), out = [];
@@ -65,13 +65,15 @@ function renderProgress(){
   if(!curList){ P.innerHTML = `<h2 class="sec">Progress</h2><div class="sub">No list yet.</div>`; return; }
   const uniq = isTranslatePractice() ? sentencesFor(curList) : [...new Map(curList.items.map(i=>[i.word,i])).values()];
   let mastered=0, practiced=0, att=0, clean=0;
-  uniq.forEach(i => { const s = stat(i.word); if(s){ practiced++; att += s.seen; clean += s.clean; if(s.streak>=MASTER_STREAK) mastered++; } });
+  uniq.forEach(i => { const s = stat(i.word); if(s){ practiced++; att += s.seen; clean += s.clean; if(masteredStat(s)) mastered++; } });
   const acc = att ? Math.round(clean/att*100) : 0;
   const chips = uniq.map(i => {
     const s = stat(i.word); let c = "";
-    if(s) c = s.streak>=MASTER_STREAK ? "m" : (s.last==="failed" ? "f" : s.last==="hinted" ? "h" : "");
+    if(s) c = masteredStat(s) ? "m" : (s.last==="failed" ? "f" : s.last==="hinted" ? "h" : "");
     const what = i.pinyin!==undefined ? `${i.pinyin} — ${i.english}` : i.english;
-    const tip = s ? `${what} · ${s.clean}/${s.seen} clean · ${s.streak} clean in a row (${MASTER_STREAK} = mastered)` : `${what} · not practiced`;
+    const tip = !s ? `${what} · not practiced` : `${what} · ${s.clean}/${s.seen} clean · ` + (masteredStat(s)
+      ? `mastered${s.last && s.last!=="clean" ? ` · last time ${s.last==="failed" ? "missed" : "used hints"}` : ""}`
+      : `${s.streak} clean in a row (${MASTER_STREAK} = mastered)`);
     const label = [...i.word].length>9 ? [...i.word].slice(0,8).join("")+"…" : i.word;
     return `<span class="w ${c}" title="${esc(tip)}">${esc(label)}</span>`;
   }).join("");
@@ -80,6 +82,6 @@ function renderProgress(){
   P.innerHTML = `<h2 class="sec">Progress — ${esc(curList.name)} · ${({ translate:"translation", pinyin:"pinyin &amp; tones", listen:"listening", write:"writing" })[profile.settings.practice] || "writing"}</h2>
     <div class="stats"><div><b>${mastered}/${uniq.length}</b>mastered</div><div><b>${practiced}/${uniq.length}</b>practiced</div><div><b>${att?acc+"%":"–"}</b>clean on first go</div></div>
     <div class="words">${chips}</div>
-    <div class="legend"><span>■ green: mastered (${MASTER_STREAK} clean in a row)</span><span>■ yellow: last time used hints</span><span>■ red: last time missed</span><span>□ not practiced / in progress</span></div>
+    <div class="legend"><span>■ green: mastered (${MASTER_STREAK} clean in a row; stays mastered)</span><span>■ yellow: last time used hints</span><span>■ red: last time missed</span><span>□ not practiced / in progress</span></div>
     <div style="margin-top:10px">${recent}</div>`;
 }

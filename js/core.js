@@ -4,7 +4,8 @@ const $ = id => document.getElementById(id);
 const CJK = /[㐀-鿿]/;
 const STORE_KEY = "hanziDrill.v2";
 const HINTS_PER_WORD = 3;
-const MASTER_STREAK = 2;           // clean results in a row to count a word as "mastered"
+const MASTER_STREAK = 2;           // clean results in a row to count a word as "mastered" (once earned, it stays)
+const masteredStat = s => !!s && (!!s.mastered || s.streak >= MASTER_STREAK);
 
 /* ---------------- Storage (this browser only) ---------------- */
 const OLD_KEY = "hanziDrill.v1";          // earlier multi-profile version
@@ -156,9 +157,9 @@ const SESSION_TYPES = ["write","pinyin","translate","listen"];
 /* Where each practice type keeps its progress. */
 const mapFor = type => ({ write:profile.progress, pinyin:profile.pinyin, translate:profile.translate, listen:profile.listen })[type] || profile.progress;
 const packStats = m => Object.fromEntries(Object.entries(m||{}).map(([w,s]) =>         // times stored in whole seconds, rounded down
-  [w, [s.seen, s.clean, s.failed, s.streak, Math.max(0, LASTS.indexOf(s.last)), Math.floor((s.ts||0)/1000)]]));
+  [w, [s.seen, s.clean, s.failed, s.streak, Math.max(0, LASTS.indexOf(s.last)), Math.floor((s.ts||0)/1000), masteredStat(s) ? 1 : 0]]));
 const unpackStats = (m, unit = 1000) => Object.fromEntries(Object.entries(m||{}).map(([w,a]) =>
-  [w, { seen:a[0], clean:a[1], hinted:Math.max(0, a[0]-a[1]-a[2]), failed:a[2], streak:a[3], last:LASTS[a[4]]||null, ts:a[5]*unit }]));
+  [w, { seen:a[0], clean:a[1], hinted:Math.max(0, a[0]-a[1]-a[2]), failed:a[2], streak:a[3], last:LASTS[a[4]]||null, ts:a[5]*unit, mastered:!!a[6] || a[3] >= MASTER_STREAK }]));
 function b64url(bytes){ let s = ""; for(let i=0;i<bytes.length;i+=8192) s += String.fromCharCode(...bytes.subarray(i, i+8192)); return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); }
 function unb64url(str){ const bin = atob(str.replace(/-/g,"+").replace(/_/g,"/")); const a = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) a[i] = bin.charCodeAt(i); return a; }
 async function pipeBytes(bytes, stream){ return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
@@ -193,7 +194,9 @@ function mergeProgress(inc){
     for(const [w, s] of Object.entries(inc[key]||{})){
       if((s.ts||0) <= R) continue;
       const cur = profile[key][w];
+      const m = masteredStat(s) || masteredStat(cur);           // mastery earned on any device is kept
       if(!cur || (s.ts||0) > (cur.ts||0)){ profile[key][w] = s; changed++; }
+      if(m && !profile[key][w].mastered){ profile[key][w].mastered = true; changed++; }
     }
   }
   const seen = new Set(profile.sessions.map(s => Math.round(s.ts/6e4)+"|"+s.list));
