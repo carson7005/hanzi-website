@@ -54,7 +54,7 @@ async function docxToLines(arrayBuffer){
   }
   return lines;
 }
-const IS_PERSON_NAME = /^(name of\b|a name\b)/i;          // "name of a Chinese student", "a name (lit. baby)"
+const IS_PERSON_NAME = /^(name of\b|a name\b|a surname\b)/i;   // "name of a Chinese student", "a name (lit. baby)", "a surname" (陈)
 /* Lines look like:  词；pinyin: english；例句；example translation  */
 function parseVocab(lines){
   const items = []; let section = "Vocab";
