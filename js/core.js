@@ -54,6 +54,7 @@ async function docxToLines(arrayBuffer){
   }
   return lines;
 }
+const IS_PERSON_NAME = /^(name of\b|a name\b)/i;          // "name of a Chinese student", "a name (lit. baby)"
 /* Lines look like:  词；pinyin: english；例句；example translation  */
 function parseVocab(lines){
   const items = []; let section = "Vocab";
@@ -68,6 +69,7 @@ function parseVocab(lines){
     const m = rest.match(/^([^:：,，]+?)\s*[:：,，]\s*(.*)$/);
     if(m){ pinyin = m[1].trim(); english = m[2].trim(); } else { pinyin = rest; }
     english = english.split(/[，]\s*(?=[㐀-鿿])/)[0].replace(/[，,\s]+$/,"").trim();
+    if(IS_PERSON_NAME.test(english)) continue;                // a character's name (e.g. 马大为): not worth memorizing
     items.push({ word, pinyin, english, section,
       examples: (parts[2]||"").replace(/[，,\s]+$/,""),
       examplesEn: (parts[3]||"").replace(/[，,\s]+$/,"") });
