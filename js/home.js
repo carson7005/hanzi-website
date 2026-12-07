@@ -49,7 +49,7 @@ function drillWords(){
 const isNew = it => { const s = stat(it.word); return !s || s.seen===0; };
 function updateDeckInfo(){
   if(isTranslatePractice()){
-    const n = translateItems().length, fromBank = curList && typeof SENTENCES!=="undefined" && /\bL(\d+)/i.test(curList.name) && SENTENCES["L"+curList.name.match(/\bL(\d+)/i)[1]];
+    const n = translateItems().length, fromBank = curList && curList.parts || curList && typeof SENTENCES!=="undefined" && /\bL(\d+)/i.test(curList.name) && SENTENCES["L"+curList.name.match(/\bL(\d+)/i)[1]];
     $("deckInfo").textContent = !curList ? "No vocab list found." : !sentencesFor(curList).length ? "No sentences for this list yet." : `${n} sentence${n===1?"":"s"} in this drill` + (fromBank ? "" : " (from the list's example phrases)");
     $("start").disabled = n===0; return;
   }

@@ -4,6 +4,7 @@
    from the list's example phrases where the Chinese and English line up one to one. */
 function sentencesFor(list){
   if(!list) return [];
+  if(list.parts) return list.parts.flatMap(p => sentencesFor(p).map(s => ({ ...s, section: finalSection(s.section) })));
   const m = list.name.match(/\bL(\d+)/i), bank = m && typeof SENTENCES!=="undefined" && SENTENCES["L"+m[1]];
   if(bank) return bank.map(([section, zh, en, enAlt=[], zhAlt=[]]) => ({ word:zh, english:en, enAlt, zhAlt, section }));
   const out = [], seen = new Set();

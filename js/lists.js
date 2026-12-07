@@ -35,5 +35,21 @@ async function loadSharedLists(){
     try{ out.push({ id:"shared:builtin", shared:true, name:DEFAULT_LIST_NAME, items: parseVocab(await docxToLines(b64ToBuf(DEFAULT_DOCX_B64))) }); }catch(e){}
   }
   sharedLists = out.sort((a,b)=>a.name.localeCompare(b.name, undefined, {numeric:true}));
+  const all = finalReviewList(sharedLists); if(all) sharedLists.push(all);
+}
+/* One list with every lesson, for studying for the final. Text 1 and Text 2 merge into one "Text" section;
+   Supplementary and Basic Hanzi stay their own sections. A word repeated in the same section is kept once. */
+const finalSection = s => /^text\b/i.test(s) ? "Text" : s;
+function finalReviewList(lists){
+  const parts = lists.filter(l => /\bL\d+/i.test(l.name));
+  if(parts.length < 2) return null;
+  const seen = new Set(), items = [];
+  for(const l of parts) for(const it of l.items){
+    const section = finalSection(it.section), key = section + "|" + it.word;
+    if(seen.has(key)) continue; seen.add(key);
+    items.push({ ...it, section });
+  }
+  const nums = parts.map(l => +l.name.match(/\bL(\d+)/i)[1]);
+  return { id:"combined:final", shared:true, name:`Final Review (L${Math.min(...nums)}–L${Math.max(...nums)})`, items, parts };
 }
 function allLists(){ return sharedLists; }
