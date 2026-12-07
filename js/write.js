@@ -4,7 +4,7 @@ function startDrill(items, keepOrder, kind, sets){            // kind "listen": 
   audio();   // unlock audio on user gesture
   profile.settings.shuffle = $("optShuffle").checked; profile.settings.pinyin = $("optPinyin").checked; saveDB();
   deck = items.slice(); if(!keepOrder && profile.settings.shuffle) shuffle(deck);
-  idx = 0; sess = { type: kind || "write", engine:"write", listen: kind==="listen", list: curList ? curList.name : "", clean:0, hinted:0, failed:0, review:[], saved:false, sets: sets||null };
+  idx = 0; sess = { type: kind || "write", engine:"write", listen: kind==="listen", list: curList ? curList.name : "", clean:0, hinted:0, failed:0, review:[], saved:false, sets: sets||null, quiz: takeQuiz() };
   show("stage"); showItem();
 }
 function boxSize(n){
@@ -33,8 +33,9 @@ function showItem(){
   ["bHint","bReveal","bRetry","bSkip"].forEach(id=>$(id).disabled=false);
   if(it.phase==="learn"){ learnStage = 0; enterLearnStage(); return; }
   learnStage = null; setLearnUI(false);
-  $("bLearn").classList.toggle("hidden", sess.listen || !!it.learned || isMastered(it.word)); $("bLearn").disabled = false;
-  $("stageNote").textContent = sess.listen ? "Some words sound alike. Tap Show meaning if you're not sure which one it is (no penalty)."
+  $("bLearn").classList.toggle("hidden", sess.listen || !!sess.quiz || !!it.learned || isMastered(it.word)); $("bLearn").disabled = false;
+  $("stageNote").textContent = sess.quiz ? "Quiz: only a clean answer scores. A hint, Show answer or Skip marks the word missed."
+                           : sess.listen ? "Some words sound alike. Tap Show meaning if you're not sure which one it is (no penalty)."
                                            : "Draw each stroke in order. You get 3 hints per word; each shows only the next stroke.";
   buildBoxes(true);
 }

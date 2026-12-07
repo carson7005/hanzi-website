@@ -40,6 +40,12 @@ function selectedItems(){
   }
   return out;
 }
+/* Everything a Final Review quiz can pick from: the selected sections, each word (or sentence) once. */
+function quizPool(){
+  if(!curList) return [];
+  const src = isTranslatePractice() ? sentencesFor(curList) : curList.items;
+  return [...new Map(src.filter(i => activeSections.has(i.section)).map(i => [i.word, i])).values()];
+}
 /* The words a drill would use right now: selected sections, then the Words option. */
 function drillWords(){
   if(isTranslatePractice()) return translateItems();
@@ -48,6 +54,15 @@ function drillWords(){
 }
 const isNew = it => { const s = stat(it.word); return !s || s.seen===0; };
 function updateDeckInfo(){
+  const quiz = isQuizList();
+  $("optMode").hidden = quiz; $("optShuffle").parentElement.hidden = quiz;
+  $("start").textContent = quiz ? "Start quiz" : "Start drill";
+  if(quiz){
+    const n = quizPool().length, what = isTranslatePractice() ? "sentence" : "word";
+    $("deckInfo").textContent = !n ? `No ${what}s in the sections picked.`
+      : `${Math.min(QUIZ_SIZE, n)}-${what} quiz · random ${what}s from the ${n} in the sections picked. Only clean answers score.`;
+    $("start").disabled = !n || (isListenPractice() && !window.speechSynthesis); return;
+  }
   if(isTranslatePractice()){
     const n = translateItems().length, fromBank = curList && curList.parts || curList && typeof SENTENCES!=="undefined" && /\bL(\d+)/i.test(curList.name) && SENTENCES["L"+curList.name.match(/\bL(\d+)/i)[1]];
     $("deckInfo").textContent = !curList ? "No vocab list found." : !sentencesFor(curList).length ? "No sentences for this list yet." : `${n} sentence${n===1?"":"s"} in this drill` + (fromBank ? "" : " (from the list's example phrases)");
@@ -69,9 +84,36 @@ function updateDeckInfo(){
   $("deckInfo").textContent = msg;
   $("start").disabled = n===0 || (isListenPractice() && !window.speechSynthesis);
 }
+const PRACTICE_NAME = { translate:"Translate", pinyin:"Pinyin", listen:"Listen", write:"Writing" };
+/* Final Review: past quizzes (newest first) instead of the word grid. */
+function renderQuizHistory(P){
+  const qs = (profile.quizzes || []).slice().reverse();
+  const full = qs.filter(q => !q.retake && q.n >= q.size), last10 = full.slice(0, 10);          // retakes and unfinished quizzes don't count
+  const lookup = new Map([...sentencesFor(curList), ...curList.items].map(i => [i.word, i]));
+  const avg = last10.length ? Math.round(last10.reduce((a, q) => a + quizPct(q), 0) / last10.length) : 0;
+  const best = full.length ? Math.max(...full.map(quizPct)) : 0;
+  const rows = qs.map(q => {
+    const when = new Date(q.ts).toLocaleString([], { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" });
+    const tag = [PRACTICE_NAME[q.type] || q.type, q.retake ? "retake" : "", q.n < q.size ? `ended at ${q.n}/${q.size}` : ""].filter(Boolean).join(" · ");
+    const pct = quizPct(q), cls = pct>=90 ? "ok" : pct>=70 ? "warn" : "bad";
+    const chips = q.missed.map(([w, r]) => { const it = lookup.get(w);
+      return `<span class="w ${r===1?"h":"f"}" title="${esc(it ? [it.pinyin, it.english].filter(Boolean).join(" — ") : "")}">${esc([...w].length>9 ? [...w].slice(0,8).join("")+"…" : w)}</span>`; }).join("");
+    const detail = q.missed.map(([w, r]) => { const it = lookup.get(w);
+      return `<li class="${r===1?"y":""}"><span class="han">${esc(w)}</span> ${it && it.pinyin ? `<span class="py">${esc(it.pinyin)}</span>` : ""} ${esc(it ? it.english||"" : "")}</li>`; }).join("");
+    return `<details class="quiz"><summary><div class="qhead"><span class="qwhen">${esc(when)} <span class="note">${esc(tag)}</span></span><span class="qscore ${cls}">${q.score}/${q.n} · ${pct}%</span></div>
+      ${q.missed.length ? `<div class="words">${chips}</div>` : `<div class="note" style="margin-top:4px">All clean.</div>`}</summary>
+      ${q.missed.length ? `<ul class="qmiss">${detail}</ul>` : ""}</details>`;
+  }).join("");
+  P.innerHTML = `<h2 class="sec">Past quizzes — ${esc(curList.name)}</h2>
+    ${qs.length ? `<div class="stats"><div><b>${full.length ? avg+"%" : "–"}</b>average${full.length ? ` (last ${last10.length})` : ""}</div><div><b>${full.length ? best+"%" : "–"}</b>best</div><div><b>${full.length}</b>full quiz${full.length===1?"":"zes"}</div></div>
+      <div class="legend"><span>Tap a quiz to see the meanings of the words you missed. Retakes and unfinished quizzes aren't in the average.</span><span>■ red: missed</span><span>■ yellow: right with help</span></div>
+      <div class="quizzes">${rows}</div>`
+    : `<div class="sub">No quizzes yet. Each quiz is ${QUIZ_SIZE} random words from the whole bank; your scores and missed words will show here.</div>`}`;
+}
 function renderProgress(){
   const P = $("progressPanel");
   if(!curList){ P.innerHTML = `<h2 class="sec">Progress</h2><div class="sub">No list yet.</div>`; return; }
+  if(isQuizList()) return renderQuizHistory(P);
   const uniq = drillWords();                                          // only what the sections and Words option pick
   let mastered=0, practiced=0, att=0, clean=0;
   uniq.forEach(i => { const s = stat(i.word); if(s){ practiced++; att += s.seen; clean += s.clean; if(masteredStat(s)) mastered++; } });

@@ -66,13 +66,13 @@ function startTranslate(items){
   audio();
   const dir = profile.settings.tdir || "mix";
   deck = items.map(it => ({ ...it, dir: dir==="mix" ? (Math.random()<0.5 ? "en2zh" : "zh2en") : dir }));
-  idx = 0; sess = { type:"translate", list: curList ? curList.name : "", clean:0, hinted:0, failed:0, review:[], saved:false };
+  idx = 0; sess = { type:"translate", list: curList ? curList.name : "", clean:0, hinted:0, failed:0, review:[], saved:false, quiz: takeQuiz() };
   show("tstage"); showTrans();
 }
 function showTrans(){
   const it = deck[idx], toZh = it.dir==="en2zh"; stopSpeech();
   tst = { hinted:false, done:false, judging:false };
-  $("tCount").textContent = `Sentence ${idx+1} of ${deck.length}`;
+  $("tCount").textContent = (sess.quiz ? "Quiz · " : "") + `Sentence ${idx+1} of ${deck.length}`;
   $("tScore").textContent = `${sess.clean} right · ${sess.hinted} with help · ${sess.failed} missed`;
   $("tBar").style.width = (idx/deck.length*100)+"%";
   $("tTag").textContent = (it.again ? "Again · " : "") + it.section;
@@ -127,7 +127,7 @@ function transFinish(result){
   ["tCheck","tHint","tReveal","tRight","tWrong"].forEach(id => $(id).classList.add("hidden"));
   if(!it.again){ record(it.word, result, profile.translate); sess[result]++; if(result!=="clean") sess.review.push({it, result}); saveDB(); }
   playSound(result);
-  if((result==="failed" || result==="hinted") && (it.again||0) < 2) deck.splice(Math.min(deck.length, idx+4), 0, { ...it, again:(it.again||0)+1 });
+  if(!sess.quiz && (result==="failed" || result==="hinted") && (it.again||0) < 2) deck.splice(Math.min(deck.length, idx+4), 0, { ...it, again:(it.again||0)+1 });
   const alts = toZh ? (it.zhAlt||[]) : (it.enAlt||[]).slice(0, 3);
   const v = $("tVerdict"); v.className = "verdict show " + ({ clean:"ok", hinted:"warn", failed:"bad" }[result]);
   v.innerHTML = `<b>${{ clean:"✓ Correct!", hinted:"✓ Right, with help", failed:"✗ Here's the answer" }[result]}</b>

@@ -13,12 +13,12 @@ const masteredStat = s => !!s && (!!s.mastered || s.streak >= MASTER_STREAK);
 
 /* ---------------- Storage (this browser only) ---------------- */
 const OLD_KEY = "hanziDrill.v1";          // earlier multi-profile version
-function freshState(){ return { settings:{ sound:true, shuffle:true, pinyin:false, lastList:null, practice:"write" }, progress:{}, pinyin:{}, translate:{}, listen:{}, sessions:[], backup:{ ts:0, changes:0 }, resetAt:0 }; }
+function freshState(){ return { settings:{ sound:true, shuffle:true, pinyin:false, lastList:null, practice:"write" }, progress:{}, pinyin:{}, translate:{}, listen:{}, sessions:[], quizzes:[], backup:{ ts:0, changes:0 }, resetAt:0 }; }
 function mergeState(src){
   const st = freshState();
   if(src && typeof src==="object"){
     Object.assign(st.settings, src.settings||{});
-    st.progress = fixStats(src.progress); st.pinyin = fixStats(src.pinyin); st.translate = fixStats(src.translate); st.listen = fixStats(src.listen); st.sessions = src.sessions || [];
+    st.progress = fixStats(src.progress); st.pinyin = fixStats(src.pinyin); st.translate = fixStats(src.translate); st.listen = fixStats(src.listen); st.sessions = src.sessions || []; st.quizzes = src.quizzes || [];
     Object.assign(st.backup, src.backup||{}); st.resetAt = src.resetAt || 0;
   }
   return st;
@@ -171,7 +171,8 @@ function unb64url(str){ const bin = atob(str.replace(/-/g,"+").replace(/_/g,"/")
 async function pipeBytes(bytes, stream){ return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
 async function encodeProgress(){
   const json = JSON.stringify({ v:3, r:profile.resetAt||0, s:profile.settings, w:packStats(profile.progress), y:packStats(profile.pinyin), z:packStats(profile.translate), l:packStats(profile.listen),
-    h:(profile.sessions||[]).slice(-20).map(x => [Math.round(x.ts/6e4), x.list, x.clean, x.hinted, x.failed, Math.max(0, SESSION_TYPES.indexOf(x.type))]) });
+    h:(profile.sessions||[]).slice(-20).map(x => [Math.round(x.ts/6e4), x.list, x.clean, x.hinted, x.failed, Math.max(0, SESSION_TYPES.indexOf(x.type))]),
+    q:(profile.quizzes||[]).slice(-50).map(x => [Math.floor(x.ts/1000), Math.max(0, SESSION_TYPES.indexOf(x.type)), x.score, x.n, x.size, x.retake?1:0, x.missed]) });
   const bytes = new TextEncoder().encode(json);
   if(window.CompressionStream){ try{ return "1" + b64url(await pipeBytes(bytes, new CompressionStream("deflate-raw"))); }catch(e){} }
   return "0" + b64url(bytes);
@@ -185,7 +186,8 @@ async function decodeProgress(code){
   const d = JSON.parse(new TextDecoder().decode(bytes));
   const u = (d.v||2) >= 3 ? 1000 : 6e4;                       // older codes stored minutes
   return { resetAt:d.r||0, settings:d.s||{}, progress:unpackStats(d.w, u), pinyin:unpackStats(d.y, u), translate:unpackStats(d.z, u), listen:unpackStats(d.l, u),
-    sessions:(d.h||[]).map(a => ({ ts:a[0]*6e4, list:a[1], clean:a[2], hinted:a[3], failed:a[4], type:SESSION_TYPES[a[5]]||"write" })) };
+    sessions:(d.h||[]).map(a => ({ ts:a[0]*6e4, list:a[1], clean:a[2], hinted:a[3], failed:a[4], type:SESSION_TYPES[a[5]]||"write" })),
+    quizzes:(d.q||[]).map(a => ({ ts:fixTs(a[0]*1000), type:SESSION_TYPES[a[1]]||"write", score:a[2], n:a[3], size:a[4], retake:!!a[5], missed:a[6]||[] })) };
 }
 /* Combine incoming progress with this browser's. Returns how many words changed. */
 function mergeProgress(inc){
@@ -194,7 +196,7 @@ function mergeProgress(inc){
   const R = Math.max(profile.resetAt||0, inc.resetAt||0);      // progress from before the latest reset is dropped everywhere
   if(R > (profile.resetAt||0)){
     for(const key of PROGRESS_KEYS) for(const [w, s] of Object.entries(profile[key])) if((s.ts||0) <= R){ delete profile[key][w]; changed++; }
-    profile.sessions = profile.sessions.filter(x => x.ts > R); profile.resetAt = R;
+    profile.sessions = profile.sessions.filter(x => x.ts > R); profile.quizzes = (profile.quizzes||[]).filter(x => x.ts > R); profile.resetAt = R;
   }
   for(const key of PROGRESS_KEYS){
     for(const [w, s] of Object.entries(inc[key]||{})){
@@ -208,6 +210,10 @@ function mergeProgress(inc){
   const seen = new Set(profile.sessions.map(s => Math.round(s.ts/6e4)+"|"+s.list));
   for(const s of inc.sessions||[]) if(s.ts > R && !seen.has(Math.round(s.ts/6e4)+"|"+s.list)) profile.sessions.push(s);
   profile.sessions.sort((a,b) => a.ts-b.ts); profile.sessions = profile.sessions.slice(-50);
+  const qKey = q => [Math.floor(q.ts/1000), q.type, q.score, q.n].join("|");                         // same quiz on two devices
+  const qSeen = new Set((profile.quizzes = profile.quizzes || []).map(qKey));
+  for(const q of inc.quizzes||[]) if(q.ts > R && !qSeen.has(qKey(q))){ profile.quizzes.push(q); qSeen.add(qKey(q)); changed++; }
+  profile.quizzes.sort((a,b) => a.ts-b.ts); profile.quizzes = profile.quizzes.slice(-50);
   if(wasEmpty && inc.settings) Object.assign(profile.settings, inc.settings);
   profile.backup = { ts:Date.now(), changes:0 };
   saveDB();

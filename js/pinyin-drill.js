@@ -9,7 +9,7 @@ function startPinyin(items, keepOrder, kind, sets){
   audio();
   profile.settings.shuffle = $("optShuffle").checked; saveDB();
   deck = items.slice(); if(!keepOrder && profile.settings.shuffle) shuffle(deck);
-  idx = 0; sess = { type: kind || "pinyin", engine:"pinyin", listen: kind==="listen", list: curList ? curList.name : "", clean:0, hinted:0, failed:0, review:[], saved:false, sets: sets||null };
+  idx = 0; sess = { type: kind || "pinyin", engine:"pinyin", listen: kind==="listen", list: curList ? curList.name : "", clean:0, hinted:0, failed:0, review:[], saved:false, sets: sets||null, quiz: takeQuiz() };
   show("pstage"); showPin();
 }
 function showPin(){
@@ -35,7 +35,7 @@ function showPin(){
   $("qCheck").classList.remove("hidden"); $("qCheck").disabled = false;
   $("qHint").classList.remove("hidden"); $("qHint").disabled = false;
   $("qReveal").classList.remove("hidden"); $("qReveal").disabled = false;
-  $("qLearn").classList.toggle("hidden", sess.listen || isMastered(it.word)); $("qLearn").disabled = false;
+  $("qLearn").classList.toggle("hidden", sess.listen || !!sess.quiz || isMastered(it.word)); $("qLearn").disabled = false;
   inp.focus({preventScroll:true});
   if(it.study && !sess.listen) pinLearn();        // learning in sets: new words open with the study card
 }
@@ -104,7 +104,7 @@ function pinFinish(result, g){
   if(!it.again){ record(it.word, result, mapFor(sess.type)); sess[result]++; if(result!=="clean") sess.review.push({it, result}); saveDB(); note = streakNote(it.word, mapFor(sess.type)); }
   setsResult(it.word, result==="clean");
   playSound(result);
-  if(!sess.sets && (result==="failed" || result==="hinted") && (it.again||0) < 2){   // sets repeat words their own way   // bring it back a few cards later
+  if(!sess.sets && !sess.quiz && (result==="failed" || result==="hinted") && (it.again||0) < 2){   // sets repeat words their own way   // bring it back a few cards later
     deck.splice(Math.min(deck.length, idx+4), 0, {...it, again:(it.again||0)+1});
   }
   const cls = { clean:"ok", hinted:"warn", failed:"bad" }[result];

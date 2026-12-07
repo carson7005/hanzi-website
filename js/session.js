@@ -3,6 +3,7 @@
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 
 function startSession(){
+  if(isQuizList()) return startQuiz(quizPool());
   if(isTranslatePractice()){ let t = translateItems(); if($("optShuffle").checked) t = shuffle(t.slice()); if(t.length) startTranslate(t); return; }
   const items = selectedItems(), mode = $("optMode").value;
   if(mode==="sets") return startSets(setsWords(items));
@@ -59,8 +60,9 @@ function setsResult(word, ok){
   if(S.review){ const R = S.review; if(!(word in R.first)) R.first[word] = ok; R.ok[word] = ok; return; }
   S.got[word] = ok ? (S.got[word]||0) + 1 : 0;
 }
-/* Replaces the "Word 3 of 12" counter and progress bar while learning in sets. */
+/* Replaces the "Word 3 of 12" counter and progress bar while learning in sets (or labels a quiz). */
 function setsHUD(countId, barId){
+  if(sess && sess.quiz){ $(countId).textContent = `Quiz · ${Math.min(idx+1, deck.length)} of ${deck.length}`; return; }
   const S = sess && sess.sets; if(!S) return;
   if(S.final){
     const n = deck.length - S.finalStart, k = idx - S.finalStart;
@@ -150,6 +152,7 @@ function endSession(silent){
   if(window.speechSynthesis) speechSynthesis.cancel();
   if(total){ profile.sessions.push({ ts:Date.now(), type:sess.type, list:sess.list, clean:sess.clean, hinted:sess.hinted, failed:sess.failed });
     profile.sessions = profile.sessions.slice(-50); saveDB(); }
+  if(sess.quiz){ saveQuiz(); if(!silent) quizSummary(); return; }
   if(silent) return;
   const pct = total ? Math.round(sess.clean/total*100) : 0;
   const s = $("summary");
@@ -180,4 +183,52 @@ function guestReminder(total){
   profile.settings.reminded = true; saveDB();
   return `<div class="guest-note"><span>Sign in to keep this progress on all your devices.</span>
     <button class="primary" id="gSignIn">Sign in with Google</button></div>`;
+}
+
+/* ---------------- Final Review quizzes ----------------
+   QUIZ_SIZE random words (or sentences) from the sections picked, no repeats, no Learn. Only a clean answer scores;
+   a hint, Show answer or Skip marks the word missed. Answers still count toward mastery like any practice.
+   Each finished quiz is saved (score + missed words) and shown in place of the progress grid. */
+const QUIZ_SIZE = 20, QUIZ_KEEP = 50;
+let nextQuiz = null;                                   // picked up by the engine that starts next
+const takeQuiz = () => { const q = nextQuiz; nextQuiz = null; return q; };
+const isQuizList = () => !!(curList && curList.parts);
+function startQuiz(items, retake){
+  const pick = shuffle(items.slice()).slice(0, retake ? items.length : QUIZ_SIZE).map(it => ({ ...it, phase:undefined, learned:false, again:0 }));
+  if(!pick.length) return;
+  nextQuiz = { retake: !!retake, size: pick.length };
+  const p = profile.settings.practice;
+  if(p==="translate") startTranslate(pick);
+  else if(p==="pinyin") startPinyin(pick, true);
+  else if(p==="listen") profile.settings.lans==="write" ? startDrill(pick, true, "listen") : startPinyin(pick, true, "listen");
+  else startDrill(pick, true);
+}
+const quizMissed = () => [...new Map(sess.review.map(r => [r.it.word, r])).values()];
+function saveQuiz(){
+  const n = sess.clean + sess.hinted + sess.failed; if(!n || sess.quiz.savedTs) return;
+  const q = { ts: Date.now(), type: sess.type, score: sess.clean, n, size: sess.quiz.size, retake: sess.quiz.retake,
+              missed: quizMissed().map(r => [r.it.word, r.result==="hinted" ? 1 : 2]) };
+  sess.quiz.savedTs = q.ts;
+  profile.quizzes = (profile.quizzes || []).concat(q).slice(-QUIZ_KEEP); saveDB();
+}
+const quizPct = q => q.n ? Math.round(q.score / q.n * 100) : 0;
+function quizSummary(){
+  const n = sess.clean + sess.hinted + sess.failed, missed = quizMissed(), size = sess.quiz.size;
+  const head = !n ? "Quiz ended" : n < size ? `Quiz ended early: ${sess.clean} / ${n} answered` : `Quiz done: ${sess.clean} / ${n}`;
+  $("summary").innerHTML = `<h2 class="sec" style="font-size:20px">${head}${n ? ` <span class="sub">(${Math.round(sess.clean/n*100)}%)</span>` : ""}</h2>
+    ${!n ? `<div class="sub">Nothing was answered, so this quiz wasn't saved.</div>`
+      : missed.length ? `<div class="sub" style="margin-top:8px">Not completed (${missed.length}). Yellow = right with help:</div>
+          <ul class="qmiss">${missed.map(r => `<li class="${r.result==="hinted"?"y":""}"><span class="han">${esc(r.it.word)}</span> ${r.it.pinyin ? `<span class="py">${esc(r.it.pinyin)}</span>` : ""} ${esc(r.it.english||"")}</li>`).join("")}</ul>`
+      : `<div style="margin-top:8px">Every one clean. Nice work.</div>`}
+    <div class="row" style="margin-top:16px">
+      ${missed.length ? `<button class="primary" id="qzRetake">Retake missed words (${missed.length})</button>` : ""}
+      <button ${missed.length ? "" : 'class="primary"'} id="qzNew">New quiz</button>
+      <button id="qzHome">Home</button>
+    </div>${guestReminder(n)}`;
+  show("summary");
+  if($("gSignIn")) $("gSignIn").onclick = () => Cloud.signIn();
+  if(missed.length) $("qzRetake").onclick = () => startQuiz(missed.map(r => r.it), true);
+  $("qzNew").onclick = () => startQuiz(quizPool());
+  $("qzHome").onclick = () => renderHome();
+  (missed.length ? $("qzRetake") : $("qzNew")).focus({preventScroll:true});
 }
